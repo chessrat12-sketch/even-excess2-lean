@@ -8,7 +8,7 @@ for every even k ≥ 6.
 
 - Paper: [`even_excess2.pdf`](even_excess2.pdf) (LaTeX source: `even_excess2.tex`)
 - Zenodo record (archived copy of release v1.0): https://doi.org/10.5281/zenodo.25570861
-- Author: Choigyungbin, independent researcher, ORCID [0009-0001-8808-0492](https://orcid.org/0009-0001-8808-0492)
+- Author: Choi Gyungbin, independent researcher, ORCID [0009-0001-8808-0492](https://orcid.org/0009-0001-8808-0492)
 
 ## Lean 4 formalization (`lean/`)
 The complete proof, including all results used from Harper's framework, is formalized in Lean 4
