@@ -1,0 +1,477 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,hyperref,booktabs}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\Z}{\mathbb{Z}}\newcommand{\Q}{\mathbb{Q}}\newcommand{\C}{\mathbb{C}}\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathbb{F}}
+\DeclareMathOperator{\tr}{tr}\DeclareMathOperator{\N}{N}
+\DeclareMathOperator{\sgn}{sgn}
+
+\title[Excess two, girth five, even degree]{Girth-five regular graphs of excess two do not exist in even degree}
+\author{Choigyungbin}
+\address{Independent researcher}
+\thanks{ORCID: \href{https://orcid.org/0009-0001-8808-0492}{0009-0001-8808-0492}}
+\date{December 2026}
+\begin{document}
+
+\begin{abstract}
+A $k$-regular graph of girth $5$ has at least $k^2+1$ vertices (the Moore bound), and its
+\emph{excess} is the number of vertices beyond this bound.  Harper recently proved that for odd
+$k\ge 5$ there is no $k$-regular graph of girth $5$ with $k^2+3$ vertices, and left the even case
+open.  We prove that there is none for any even $k\ge 6$.  Together with Harper's theorem, the
+$k$-regular graphs of girth $5$ and excess $2$ exist only for $k\in\{2,3,4\}$.
+The new ingredient is an argument that combines the positivity of a graph-theoretic counting
+function, Parseval's identity on $\Z/p$, and the integrality of a norm in the cyclotomic field;
+it bounds the prime cycle orders that can occur, which we could not do by local (residue) methods
+alone.  The written proof is self-contained apart from a finite computation; in addition, the
+complete proof has been formalized and checked in Lean~4 with Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Let $G$ be a $k$-regular graph of girth at least $5$ on $n$ vertices.  Counting a vertex, its
+neighbours and the vertices at distance two gives the Moore bound $n\ge k^2+1$, and $n-(k^2+1)$
+is the \emph{excess}.  Graphs of excess $0$ exist only for $k\in\{2,3,7\}$ and possibly $57$
+\cite{HS60,BI73,Dam73}; excess $1$ is impossible for $k\ge3$ \cite{BI81}.  For excess $2$, i.e.\
+$n=k^2+3$, examples exist for $k=2$ (the $7$-cycle), $k=3$ (two cubic graphs on $12$ vertices) and
+$k=4$ (the Robertson graph \cite{Rob64}).  Brown \cite{Bro67} and Kov\'acs \cite{Kov81} excluded
+most odd degrees and Harper \cite{Har} completed the odd case.  Harper's Remark~6.6 explains that
+two steps of his argument use the parity of $k$, and that for even $k$ ``orders with squarefree
+odd part can be split'', as happens for the Robertson graph.  For $k=6$ non-existence also follows
+from $n(6,5)=40$ \cite{OW79}.
+
+\begin{theorem}\label{thm:main}
+For every even $k\ge 6$ there is no $k$-regular graph of girth at least $5$ on $k^2+3$ vertices.
+\end{theorem}
+
+\begin{corollary}\label{cor:class}
+A $k$-regular graph of girth $5$ and excess $2$ exists if and only if $k\in\{2,3,4\}$.
+\end{corollary}
+Corollary~\ref{cor:class} combines Theorem~\ref{thm:main} with Harper's theorem for odd $k$
+\cite{Har}, which has not yet been peer reviewed; Theorem~\ref{thm:main} itself is proved here
+independently of \cite{Har}, and its proof is formally verified.
+
+\begin{corollary}\label{cor:cage}
+For every even $k\ge6$, $n(k,5)\ge k^2+4$, where $n(k,5)$ is the order of a $(k,5)$-cage.
+\end{corollary}
+\begin{proof}
+A $k$-regular graph of girth $5$ can have excess $0$ only if $k\in\{2,3,7,57\}$ \cite{HS60},
+excess $1$ is impossible for $k\ge3$ \cite{BI81}, and excess $2$ is impossible for even $k\ge6$
+by Theorem~\ref{thm:main}.
+\end{proof}
+
+Delorme and Pineda-Villavicencio \cite{DP10} introduced the excess graph (\S\ref{sec:framework})
+and conjectured that, apart from trivial cases, no graph of degree at least $3$ with excess $2$
+has an excess graph that is a single cycle (``cyclic excess''); they proved this for odd degree
+and girth $5$ \cite[Theorem~4.4]{DP10}.  Theorem~\ref{thm:main} settles the girth-$5$ case for
+even $k\ge6$, as there is no graph of excess $2$ at all; for $k=4$ the only example, the Robertson
+graph \cite{Rob64}, has excess cycles of lengths $12,4,3$ \cite{DP10}.  Hence the cyclic-excess part of the
+conjecture holds for girth $5$ and all $k\ge3$.  For other girths see \cite{Gar15,Har}.
+
+The complete proof of Theorem~\ref{thm:main}, including every result we use from Harper's
+framework, has been formally verified in Lean~4 with Mathlib, using only the standard axioms
+(\S\ref{sec:lean}).
+
+\subsection*{Strategy}
+We follow Harper's framework (\S\ref{sec:framework}) and reprove the parts we need, since none of
+them depends on the parity of $k$.  The vertices at distance $\ge3$ form a $2$-regular
+\emph{excess graph}; its cycles carry \emph{rotation classes} of chords, and a trace identity
+attaches to every cycle order $L$ an integer $D_L$.  If $D_L\ne0$ then $m-4\cdot2\cos(2\pi/L)$,
+$m=4k-3$, is a square in $\Z[\zeta_L]$ (we say $L$ \emph{splits}).  An even-degree version of
+Harper's Proposition~3.6 produces a split order $L$, and we show that none exists.
+
+For an order divisible by a prime $p\ge7$ the natural attack is local: reduce modulo primes
+$\ell\equiv1\pmod p$.  This works for each fixed $p$ (we do it for $11\le p\le457$), but a uniform
+version would need a prime $\ell\equiv1\pmod p$ below $p^2/4$ for every $p$, a Linnik-type
+statement out of reach.  Theorem~\ref{thm:D} avoids this.  The graph supplies a
+\emph{nonnegative} function on $\Z/p$ of small mass whose Fourier transform consists of the
+conjugates of the square root $s$.  Parseval's identity then forces all but at most $16$
+conjugates of $s$ to have the same sign.  On the other hand $u=(s+\sigma_2 s)/2$ is an algebraic
+integer whose norm divides $p^2$, and this forces many conjugates of $s$ to change sign under
+$\sigma_2$.  For $p\ge461$ the two statements are incompatible.
+
+\subsection*{Formal verification}
+Independently of the written proof, the complete argument, including everything in
+\S\S\ref{sec:framework}--\ref{sec:arith}, has been formalized in Lean~4 with Mathlib; see
+\S\ref{sec:lean}.  The written proof is meant to be complete on its own, except for the finite
+residue computation of Theorem~\ref{thm:C}, which is done by computer (and by the Lean kernel).
+
+\section{Harper's framework}\label{sec:framework}
+
+Throughout, $G$ is $k$-regular of girth $\ge5$ on $n=k^2+3$ vertices, $k\ge4$ even, $q=k-1$ and
+$m=4k-3\equiv5\pmod8$.  $A$ is the adjacency matrix, $J$ the all-ones matrix and $\mathbf 1$ the
+all-ones vector.  For $L\ge1$ let $\zeta_L=e^{2\pi i/L}$, $\lambda_L=\zeta_L+\zeta_L^{-1}$ and
+$\theta_L(a)=2\cos(2\pi a/L)$.
+
+\begin{lemma}[{\cite[Lemma 3.1]{Har}}]\label{lem:X}
+Let $X$ be the adjacency matrix of the graph joining vertices at distance $\ge3$.  Then $X$ is
+$2$-regular, $A^2+A-qI=J-X$, and $AX=XA$.
+\end{lemma}
+\begin{proof}
+For a vertex $u$, the $k$ neighbours and the $k(k-1)$ further neighbours of neighbours are
+pairwise distinct and different from $u$, since there are no triangles or $4$-cycles.  So exactly
+$n-1-k-k(k-1)=2$ vertices are at distance $\ge3$.  For $u\ne v$, $(A^2)_{uv}$ is the number of
+common neighbours, which is $1$ if $d(u,v)=2$ and $0$ otherwise, and $(A^2)_{uu}=k$; hence
+$I+A+(A^2-kI)+X=J$.  Finally $A$ commutes with $J$ (as $AJ=JA=kJ$) and with $A^2+A-qI$, hence with
+$X$.
+\end{proof}
+
+The components of $X$ are cycles, the \emph{excess cycles}.  Orient each one as
+$Z=(z_i)_{i\in\Z/\ell}$ with $\ell=\ell(Z)\ge3$.  Let $g_r(i)=A_{z_i,z_{i+r}}\in\{0,1\}$ and
+$p_Z(r)=\sum_ig_r(i)$, and let $S_Z=\{r\in\Z/\ell: g_r\equiv1\}$ be the set of \emph{rotation
+classes}.
+
+\begin{lemma}[{\cite[Lemma 5.1]{Har}}]\label{lem:51}
+\textup{(a)} $S_Z=-S_Z$, $0,\pm1\notin S_Z$ and $|S_Z|\le2$.
+\textup{(b)} For every $\mu\in\C$ with $\mu^\ell=1\ne\mu^2$:
+$\sum_{r}p_Z(r)\mu^r=\ell\sum_{r\in S_Z}\mu^r$.
+\end{lemma}
+\begin{proof}
+(a) Symmetry of $A$ gives $S_Z=-S_Z$, and $g_0=0$.  The vertices $z_i,z_{i+1}$ are at distance
+$\ge3$, so $g_{\pm1}=0$.  If $r,r'\in S_Z$ with $r'\ne\pm r$, then $z_0,z_r,z_{r+r'},z_{r'}$ are
+distinct and form a $4$-cycle.  Hence $S_Z\subseteq\{r,-r\}$ for any $r\in S_Z$.
+
+(b) The $(z_i,z_j)$ entry of $AX=XA$ reads
+$A_{z_{i-1}z_j}+A_{z_{i+1}z_j}=A_{z_iz_{j-1}}+A_{z_iz_{j+1}}$, because the $X$-neighbours of $z_i$
+are $z_{i\pm1}$.  With $j=i+r+1$ this is $g_{r+2}(i-1)+g_r(i+1)=g_r(i)+g_{r+2}(i)$, so
+$\kappa_r:=g_{r+2}(i)-g_r(i+1)$ does not depend on $i$.  As the $g$'s take values in $\{0,1\}$:
+if $\kappa_r=\pm1$ then $g_{r+2}$ and $g_r$ are the constants $\frac{1\pm1}2$ and
+$\frac{1\mp1}2$; if $\kappa_r=0$ then $g_{r+2}$ is a shift of $g_r$.  In all cases
+$\varphi(r):=p_Z(r)-\ell\,[r\in S_Z]$ satisfies $\varphi(r+2)=\varphi(r)$.  Hence
+$\sum_r\varphi(r)\mu^r=\mu^2\sum_r\varphi(r)\mu^r$, and the sum vanishes since $\mu^2\ne1$.
+\end{proof}
+
+For $L\ge3$ let $c_L$ be the number of excess cycles with $L\mid\ell(Z)$, and for $j\in\Z/L$ let
+$\rho_L(j)$ be the number of pairs $(Z,r)$ with $L\mid\ell(Z)$, $r\in S_Z$ and $r\equiv j\pmod L$.
+By Lemma~\ref{lem:51}(a), $\rho_L(-j)=\rho_L(j)$ and $\sum_j\rho_L(j)\le2c_L$.  If $L'\mid L$ then
+$c_L\le c_{L'}$ and $\sum_{j\equiv j'\,(L')}\rho_L(j)\le\rho_{L'}(j')$.
+
+\begin{proposition}[{\cite[Lemma 3.4, Prop.~5.3]{Har}}]\label{prop:54}
+Let $L\ge3$, $a\in(\Z/L)^\times$, $\theta=\theta_L(a)$ and $r_\theta=\sqrt{m-4\theta}>0$.  There
+is an integer $D_L(a)$ with $|D_L(a)|\le2c_L$ and
+\begin{equation}\label{eq:54}
+ D_L(a)\,r_\theta=2c_L+4\sum_{j\in\Z/L}\rho_L(j)\,\zeta_L^{aj}.
+\end{equation}
+\end{proposition}
+\begin{proof}
+Let $E$ be the orthogonal projection onto $\ker(X-\theta)$; it is a polynomial in $X$, so it
+commutes with $A$.  The eigenvalues of $X$ on an excess cycle of length $\ell$ are
+$2\cos(2\pi t/\ell)$.  The value $\theta$ occurs exactly when $L\mid\ell$, with the two
+eigenvectors $v_{\pm}=\ell^{-1/2}\sum_i\zeta_L^{\pm ai}e_{z_i}$.  So $\tr E=2c_L$, and $E\mathbf1=0$
+as $\theta\ne2$.  On the image of $E$ we have $A^2+A-qI=-\theta$ by Lemma~\ref{lem:X}.  With
+$\lambda_\pm=(-1\pm r_\theta)/2$, the matrices $P_\pm=\pm(A-\lambda_\mp)E/r_\theta$ are
+complementary idempotents with $P_++P_-=E$.  Their traces $e_\pm$ are nonnegative integers, and
+$2\tr(AE)+\tr E=r_\theta(e_+-e_-)$; put $D_L(a)=e_+-e_-$.  Finally, compute $\tr(AE)$ in the basis
+$v_\pm$ and use Lemma~\ref{lem:51}(b) with $\mu=\zeta_L^{\pm a}$ (note $\mu^2\neq1$):
+$\tr(AE)=\sum_Z\ell^{-1}\sum_r p_Z(r)(\mu^r+\mu^{-r})=\sum_Z\sum_{r\in S_Z}(\mu^r+\mu^{-r})
+=2\sum_j\rho_L(j)\zeta_L^{aj}$.
+\end{proof}
+
+\begin{lemma}\label{lem:conj}
+Let $\beta=2c_L+4\sum_j\rho_L(j)X^j\in\Z[X]$ and $D_1=D_L(1)$.  Then $D_L(a)^2=D_1^2$ for all $a$.
+If $D_1\ne0$ then $L$ splits: $m-4\lambda_L=s^2$ with $s=\beta(\zeta_L)/D_1\in\Z[\zeta_L]$, and
+$\sigma_a(s)=D_L(a)r_{\theta_L(a)}/D_1$ for every $a\in(\Z/L)^\times$.
+If $D_1=0$ then
+\begin{equation}\label{eq:55}
+2c_L+4\sum_j\rho_L(j)\zeta_L^{aj}=0\qquad(a\in(\Z/L)^\times).
+\end{equation}
+\end{lemma}
+\begin{proof}
+By \eqref{eq:54} for $a=1$, $\zeta_L$ is a root of $\beta^2-D_1^2(m-4X-4X^{L-1})$.  As $\Phi_L$ is
+irreducible, so is every $\zeta_L^a$, and comparing with the square of \eqref{eq:54} gives
+$D_L(a)^2=D_1^2$, since $m-4\theta>0$.  If $D_1\ne0$, then $s$ lies in $\Q(\zeta_L)$ and is
+integral because its square is, hence $s\in\Z[\zeta_L]$.
+\end{proof}
+
+\begin{proposition}[even version of {\cite[Prop.~3.6]{Har}}]\label{prop:36}
+If $k\ge4$ is even, there is $L\ge5$, $L\ne6$, with $c_L\ge1$ and $D_L(1)\ne0$.
+\end{proposition}
+\begin{proof}
+On $\mathbf1^\perp$ we have $A^2+A-qI=-X$.  Decompose $\mathbf1^\perp$ into the eigenspaces
+$W_\theta$ of $X$.  As in Proposition~\ref{prop:54}, $\tr\bigl((2A+1)|_{W_\theta}\bigr)=D_\theta
+r_\theta$ with $D_\theta\in\Z$.  We use $\tr A=0$, $\tr(AX)=0$ (no edge of $G$ is an edge of $X$),
+$\tr X=0$, $A\mathbf1=k\mathbf1$ and $X\mathbf1=2\mathbf1$.  They give
+\[\textstyle\sum_\theta D_\theta r_\theta=n-1-2k=k^2-2k+2,\qquad \sum_\theta\theta D_\theta r_\theta=-4k-2.\]
+For $\theta\in\{2,-2,0\}$ the projection onto $W_\theta$ is a rational matrix, so
+$D_\theta r_\theta\in\Q$.  As $m-8$, $m+8$ and $m$ are $\equiv5\pmod8$, they are not squares, so
+$D_\theta=0$.  Every other $\theta$ equals $\theta_L(a)$ for a unique $L\ge3$ and some $a$.  If the
+proposition fails, then $D_\theta=0$ for all such $\theta$ with $L\ge5$, $L\ne6$
+(Lemma~\ref{lem:conj}).  Only $L=3$ ($\theta=-1$) and $L=6$ ($\theta=1$) remain: $x=D_3\sqrt{4k+1}$
+and $y=D_6\sqrt{4k-7}$ satisfy $x+y=k^2-2k+2$ and $x-y=4k+2$, so $x=(k^2+2k+4)/2$ and
+$y=(k^2-6k)/2$.  For $k=4$, $\sqrt{17}=14/D_3$ would be rational.  For $k=6$, $D_3=26/5$ would not
+be an integer.  For $k\ge8$, $4k+1$ and $4k-7$ would be squares differing by $8$, forcing $k=2$.
+\end{proof}
+
+\begin{lemma}[{\cite[\S6]{Har}}]\label{lem:6}
+Let $c\ge1$ and $\rho:\Z/L\to\Z_{\ge0}$, and suppose that $2c+4\sum_j\rho(j)\zeta_L^{aj}=0$ for all
+$a\in(\Z/L)^\times$.
+\begin{enumerate}
+\item[(6.1)] If $L=p$ is prime and $\sum\rho\le2c$, then $p\le5$, and $\rho(0)=0$ if $p=5$.
+\item[(6.2)] If $L=25$, then $\rho(5)>0$.
+\item[(6.3)] If $L=15$, $\sum\rho\le2c$ and $\rho(j)=0$ whenever $5\mid j$, then $\rho(j)=0$ unless
+$3\mid j$.
+\end{enumerate}
+\textup{(6.4)} If $9\mid L$, there is no $R\in\Q[X]$ with $\Phi_L\mid R(X^3)-X-X^{L-1}$.
+\end{lemma}
+\begin{proof}
+Let $F=\rho+\frac c2\delta_0$.  The hypothesis says $\hat F(a)=0$ for all units $a$.
+
+(6.1) $F$ is constant, say $F\equiv\gamma$.  Then $\rho(0)=\gamma-c/2\ge0$ and
+$\sum\rho=p\gamma-c/2\le2c$, so $p\le5$, with equality only if $\gamma=c/2$.
+
+(6.2) $\hat F$ is supported on $5\Z/25$, so $F(x+5)=F(x)$ and $\rho(5)=F(5)=F(0)=\rho(0)+c/2>0$.
+
+(6.3) $\hat F$ is supported on $\{a:3\mid a\}\cup\{a:5\mid a\}$, so $F(x,y)=P(x)+Q(y)$ on
+$\Z/3\times\Z/5$.  The hypothesis gives $P(0)+Q(0)=c/2$ and $P(1)+Q(0)=P(2)+Q(0)=0$.  So for
+$y\ne0$, $\rho(\pm1,y)=\rho(0,y)-c/2\ge0$.  Then $\sum\rho=\sum_{y\ne0}(3\rho(0,y)-c)\ge2c$, so
+equality holds throughout and $\rho(\pm1,y)=0$.
+
+(6.4) Write $L=3L_0$.  Every prime divisor of $L$ divides $L_0$, so $\xi=\zeta_L^{1+L_0}$ is a
+primitive $L$-th root of unity with $\xi^3=\zeta_L^3$.  If $\Phi_L\mid R(X^3)-X-X^{L-1}$, then
+evaluating at the roots $\zeta_L$ and $\xi$ of $\Phi_L$ gives
+$\zeta_L+\zeta_L^{-1}=R(\zeta_L^3)=R(\xi^3)=\xi+\xi^{-1}$.  With $\omega=\zeta_L^{L_0}\ne1$ this simplifies to
+$\zeta_L^2\omega=1$, i.e.\ $L\mid L_0+2$, which is impossible.
+\end{proof}
+
+\section{Arithmetic lemmas}\label{sec:arith}
+
+\begin{lemma}\label{lem:t}
+Let $L\ge3$, $m\equiv1\pmod4$, $m>8$, and let $s\in\Z[\zeta_L]$ with $s^2=m-4\lambda_L$.  Then all
+conjugates of $s$ are real, and $t=(s-1)/2$ lies in $\Z[\lambda_L]$ and satisfies
+$t^2+t=\frac{m-1}4-\lambda_L$.
+\end{lemma}
+\begin{proof}
+For every embedding $\sigma$, $\sigma(s)^2=m-4\sigma(\lambda_L)\ge m-8>0$, so $\sigma(s)$ is
+real.  The equation for $t$ is immediate.  It shows that $t$ is an algebraic integer, hence
+$t\in\Z[\zeta_L]$, and $t$ is real, so $t\in\Z[\zeta_L]\cap\R=\Z[\lambda_L]$.
+\end{proof}
+
+\begin{lemma}[$2$-adic obstruction]\label{lem:2adic}
+Let $m\equiv5\pmod8$ and $m>8$.  Then $L$ does not split if $L=2^a\cdot5$ or $L=2^a\cdot15$ with
+$a\ge0$, or $L=13$.
+\end{lemma}
+\begin{proof}
+Write $L=2^aL'$ with $L'\in\{5,15,13\}$, and let $\bar A=\F_2[X]/(\Phi_{L'})$ and $\omega=X$.
+Since $\Phi_{2^aL'}\equiv\Phi_{L'}^{\,\varphi(2^a)}\pmod2$, there is a ring map
+$\Z[\zeta_L]\to\bar A$ with $\zeta_L\mapsto\omega$; it sends $\lambda_L$ to
+$\nu=\omega+\omega^{-1}$.  By Lemma~\ref{lem:t} the image $y$ of $t$ lies in $\F_2[\nu]$ and
+satisfies $y^2+y=1+\nu$, since $(m-1)/4$ is odd.  Let $f=\varphi(L')/2$.  In each case $2$
+generates $(\Z/L')^\times/\{\pm1\}$, so $2^f\equiv\pm1\pmod{L'}$ and $\nu^{2^f}=\nu$.  As
+Frobenius is a ring map, every $z\in\F_2[\nu]$ satisfies $z^{2^f}=z$.  Put
+$T(z)=\sum_{i<f}z^{2^i}$.  Then $T(y^2+y)=y^{2^f}+y=0$.  On the other hand
+$\{\pm2^i:i<f\}=(\Z/L')^\times$, so
+$T(1+\nu)=f+\sum_{a\in(\Z/L')^\times}\omega^a=f+\mu(L')$, where $\mu$ is the M\"obius function.  This is odd in all
+three cases ($2-1$, $4+1$, $6-1$), so $T(1+\nu)=1\ne0$, a contradiction.
+\end{proof}
+
+\begin{lemma}[norm formula]\label{lem:norm}
+Let $W_0=2$, $W_1=m$ and $W_{j+2}=mW_{j+1}-16W_j$.  If $\Phi_L=X^{2n}+\varepsilon X^n+1$, then
+$\N_{\Q(\lambda_L)/\Q}(m-4\lambda_L)=W_n+\varepsilon4^n$.  If $L$ splits, this norm is a perfect
+square.
+\end{lemma}
+\begin{proof}
+Let $D_n$ be the monic polynomial with $D_n(x+x^{-1})=x^n+x^{-n}$.  The $n$ conjugates of
+$\lambda_L$ are the roots of $\Psi(Y)=D_n(Y)+\varepsilon$, so the norm is $4^n\Psi(m/4)$.  Write
+$m/4=x+x^{-1}$ with $x=\varrho/4$, where $\varrho+\bar\varrho=m$ and $\varrho\bar\varrho=16$; then
+$4^nD_n(m/4)=\varrho^n+\bar\varrho^n=W_n$.  If $m-4\lambda_L=s^2$ with $s\in\Z[\zeta_L]$ (and
+$m\equiv1\pmod4$, $m>8$), then $s=1+2t\in\Z[\lambda_L]$ by Lemma~\ref{lem:t}, so the norm equals
+$\N_{\Q(\lambda_L)/\Q}(s)^2$.
+\end{proof}
+
+\section{The main new step: large primes}\label{sec:D}
+
+Let $p\ge7$ be prime, $\zeta=\zeta_p$, $\theta(a)=\theta_p(a)$, and $\hat H(a)=\sum_xH(x)\zeta^{ax}$
+for $H:\Z/p\to\R$.
+
+\begin{theorem}\label{thm:D}
+Let $k$ be even with $m=4k-3\ge29$, and let $p\ge461$ be prime.  Then it is impossible that
+$c_p\ge1$ and $D_p(1)\ne0$.
+\end{theorem}
+
+\begin{proof}
+\emph{Step 0.} Let $D=D_p(1)$, $c=c_p$, $\rho=\rho_p$, and let $s$ be as in Lemma~\ref{lem:conj},
+replaced by $-s$ if $D<0$.  Put $H=(2c\delta_0+4\rho)/|D|\ge0$ and $S_a=\sigma_a(s)$.  By
+\eqref{eq:54} and Lemma~\ref{lem:conj}, $\hat H(a)=S_a\in\R$ and $S_a^2=m-4\theta(a)$ for $a\ne0$.
+Let $h_0=H(0)$ and $\tau=\sum_{x\ne0}H(x)$.  As $\sum\rho\le2c$, we have $\tau\le8c/|D|\le4h_0$.  Put
+$R=\sqrt{m-8}$ and $R'=\sqrt{m+8}$, so $R\le|S_a|\le R'$.
+
+\emph{Step 1 (convolution).} By Fourier inversion,
+$(H*H)(x)=\gamma+m[x=0]-4[x=\pm1]$ with $\gamma=(\hat H(0)^2-m+8)/p\le(h_0+\tau)^2/p\le25h_0^2/p$.
+Since $(H*H)(x)\ge2h_0H(x)$ for $x\ne0$, we get $H(x)\le25h_0/(2p)$ for $x\ne0$.
+
+\emph{Step 2 (Parseval).} Let $g=H-h_0\delta_0$, so $g(0)=0$, $g(x)=H(x)$ for $x\ne0$, and
+$\hat g(a)=\hat H(a)-h_0$.  With $S_0:=\hat H(0)$, Parseval's identity
+$\sum_a|\hat g(a)|^2=p\sum_x g(x)^2$ reads
+$\sum_a(S_a-h_0)^2=p\sum_{x\ne0}H(x)^2\le p\cdot\frac{25h_0}{2p}\cdot\tau\le50h_0^2$.
+
+\emph{Step 3 (few negative signs).} Let $N^-=\{a\ne0:S_a<0\}$.  Then
+$|N^-|(R+h_0)^2\le50h_0^2$.  The trace $\sum_{a\ne0}S_a=ph_0-\hat H(0)=(p-1)h_0-\tau\ge(p-5)h_0$
+together with $S_a\le R'$ gives $h_0\le\frac{p-1}{p-5}R'$.  Since $p\ge461$ and
+$R'^2/R^2\le37/21$, this gives $h_0<1.34R$, hence $|N^-|\le16$.
+
+\emph{Step 4 (a norm).} By Lemma~\ref{lem:t}, $s\equiv1\pmod{2\Z[\lambda_p]}$.  So
+$u=(s+\sigma_2s)/2$ and $v=(s-\sigma_2s)/2$ are algebraic integers, and
+$uv=\sigma_2(\lambda_p)-\lambda_p$.  Now $\theta(2a)-\theta(a)=\zeta^{a}(\zeta^{a}-1)(1-\zeta^{-3a})$
+and $\prod_{a\ne0}|1-\zeta^{ja}|=\Phi_p(1)=p$ for $p\nmid j$, so
+$\prod_{a\ne0}|\theta(2a)-\theta(a)|=p^2$.  As $\N(v)$ is a nonzero integer,
+\[\Bigl|\prod_{a\ne0}\frac{S_a+S_{2a}}2\Bigr|=|\N_{\Q(\zeta)/\Q}(u)|\le p^2 .\]
+
+\emph{Step 5 (many sign changes).} Let $M=\{a\ne0:\sgn S_a\ne\sgn S_{2a}\}$ and let $E$ be the
+rest.  No $S_a$ vanishes ($|S_a|\ge R>0$), and $a\in M$ forces $a\in N^-$ or $2a\in N^-$, so
+$|M|\le2|N^-|\le32$.  For $a\in E$, $((S_a+S_{2a})/2)^2\ge m-8$.  For $a\in M$,
+$|S_a+S_{2a}|/2=2|\theta(2a)-\theta(a)|/(|S_a|+|S_{2a}|)$, whose square is
+$\ge(\theta(2a)-\theta(a))^2/(m+8)$.  Using $|\theta(2a)-\theta(a)|\le4$ on $E$ and the product
+from Step~4,
+\[p^4\ge(m-8)^{|E|}\frac{p^4}{16^{|E|}(m+8)^{|M|}},\quad\text{so}\quad
+\Bigl(\frac{m-8}{16}\Bigr)^{|E|}\le(m+8)^{|M|}.\]
+Put $x=(m-8)/16\ge21/16$; then $m+8\le\frac{592}{21}x$, so $x^{p-1-2|M|}\le(592/21)^{|M|}$.  Hence
+$(21/16)^{396}\le(592/21)^{32}$, i.e.\ $21^{428}\le16^{396}\cdot592^{32}$, which is false (an exact integer comparison, also
+checked in Lean).  Here we used $x>1$ and $p-1-2|M|\ge460-64=396$.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:D} does not use the parity of $k$ beyond $m\equiv1\pmod4$, which holds for all
+$k$.
+\end{remark}
+
+\section{Small primes}\label{sec:C}
+
+\begin{theorem}\label{thm:C}
+If $11\le p\le457$ is prime and $p\ne13$, then $m-4\lambda_p$ is not a square in $\Z[\zeta_p]$
+for any integer $m$.
+\end{theorem}
+\begin{proof}[Proof (finite computation)]
+Suppose $s^2=m-4\lambda_p$ with $s\in\Z[\zeta_p]$.  For each prime $\ell\equiv1\pmod p$ and each
+$w$ of order $p$ in $\F_\ell^\times$, the ring map $\zeta_p\mapsto w$ shows that $m-4(w+w^{-1})$
+is a square in $\F_\ell$.  For each $p$ we give $\ell$ (Table~\ref{tab:C}) and $z$ of order $p$
+such that for \emph{every} residue $r\bmod\ell$ some $r-4(z^j+z^{-j})$ is a nonzero
+non-residue.  This amounts to $211{,}149$ residue checks by Euler's criterion; they were done by
+computer and by the Lean kernel.
+\end{proof}
+
+\begin{table}[ht]\small
+\caption{Primes $\ell$ used for Theorem~\ref{thm:C} (format $p{:}\ell$).}\label{tab:C}
+\begin{tabular}{p{0.95\textwidth}}
+11:23, 17:103, 19:191, 23:47, 29:59, 31:311, 37:223, 41:83, 43:431, 47:283, 53:107, 59:827, 61:367,
+67:2011, 71:1279, 73:439, 79:1423, 83:167, 89:179, 97:971, 101:607, 103:619, 107:643, 109:1091,
+113:227, 127:2287, 131:263, 137:823, 139:2503, 149:2087, 151:907, 157:1571, 163:7499, 167:2339,
+173:347, 179:359, 181:1087, 191:383, 193:1931, 197:3547, 199:3583, 211:2111, 223:6691, 227:5903,
+229:5039, 233:467, 239:479, 241:1447, 251:503, 257:1543, 263:1579, 269:3767, 271:1627, 277:1663,
+281:563, 283:1699, 293:587, 307:5527, 311:1867, 313:1879, 317:8243, 331:1987, 337:3371, 347:2083,
+349:3491, 353:4943, 359:719, 367:2203, 373:2239, 379:6823, 383:11491, 389:14783, 397:2383, 401:7219,
+409:4091, 419:839, 421:4211, 431:863, 433:14723, 439:4391, 443:887, 449:6287, 457:13711
+\end{tabular}
+\end{table}
+
+\begin{lemma}[$p=7$]\label{lem:7}
+Let $m\equiv5\pmod8$ and $m\ge21$.  Then it is impossible that $c_7\ge1$ and $D_7(1)\ne0$.
+\end{lemma}
+\begin{proof}
+For $m=21$ and for $29\le m<290$, a residue certificate as in Theorem~\ref{thm:C} with
+$\ell\in\{29,43\}$ shows that $7$ does not split.  For $m\ge290$, use Step~4 of
+Theorem~\ref{thm:D} with $p=7$, together with $|\N(u)|\ge1$ (as $uv\ne0$).  Multiplication by $2$
+permutes the classes $\{\pm1\},\{\pm2\},\{\pm3\}$ cyclically, so $\N_{\Q(\zeta_7)/\Q}(u)$ is a
+product of three squares $((S_a+S_{2a})/2)^2$, $a=1,2,3$.  If all $S_a$ have the same sign, then
+$|\N(u)|\ge(m-8)^3>49$.  Otherwise exactly two of the three factors involve opposite signs; each of
+them is at most $16/(m-8)$, and the third is at most $m+8$, so $|\N(u)|\le256(m+8)/(m-8)^2<1$.
+\end{proof}
+
+\section{Orders with prime factors $2,3,5$}\label{sec:smooth}
+
+\begin{proposition}\label{prop:smooth}
+Let $m\equiv5\pmod8$ and $m\ge21$.  Then $L$ does not split if
+\textup{(i)} $L=2^a3^b\notin\{1,2,3,6\}$;
+\textup{(ii)} $L=2^a\cdot5$ or $2^a\cdot15$;
+\textup{(iii)} $L=25$.
+\end{proposition}
+\begin{proof}
+(i) Lemma~\ref{lem:norm} applies with $(n,\varepsilon)=(3^{b-1},1)$ for $L=3^b$, with
+$(2^{a-1}3^{b-1},-1)$ for $L=2^a3^b$ ($a,b\ge1$), and with $(2^{a-2},0)$ for $L=2^a$ ($a\ge2$).
+Since $W_j\equiv m^j\pmod{16}$ for $j\ge1$, the norm is $\equiv5\pmod8$, hence not a square, for
+$L=4$ and for $L=3^b,2\cdot3^b$ with $b\ge2$ (here $n$ is odd).  In the remaining cases $n=2j$ is
+even, and $W_{2j}=W_j^2-2\cdot16^j$, so the norm is $W_j^2-K$ with
+$K\in\{2\cdot16^j,3\cdot16^j\}$.  If it equals $t^2$ with $t\ge0$, then $W_j-t$ and $W_j+t$ are
+positive even numbers with product $K$, whence $4W_j\le K+4$.  But $W_1=m\ge21$ and inductively
+$W_{j+1}\ge19W_j$, so $4W_j\ge84\cdot19^{j-1}>3\cdot16^j+4$.
+
+(ii) This is Lemma~\ref{lem:2adic}.
+
+(iii) The norm from $\Q(\lambda_{25})$ to $\Q(\lambda_5)$ of $m-4\lambda_{25}$ is
+$W_5-4^5\eta$, where $\eta=\zeta_{25}^5+\zeta_{25}^{-5}$ satisfies $\eta^2+\eta-1=0$.  Hence the norm
+to $\Q$ is $W^2+1024W-1024^2$ with $W=W_5=m^5-80m^3+1280m$.  For $m\ge21$ this lies strictly between
+$(W+511)^2$ and $(W+512)^2$, so it is not a square.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:main}}\label{sec:proof}
+
+Let $k\ge6$ be even and $m=4k-3$.  By Proposition~\ref{prop:36} there is $L\ge5$, $L\ne6$, with
+$c_L\ge1$ and $D_L(1)\ne0$; by Lemma~\ref{lem:conj}, $L$ splits.
+
+\emph{Case 1: a prime $p\ge7$ divides $L$.}  Then $c_p\ge c_L\ge1$.  If $D_p(1)=0$, then
+\eqref{eq:55} holds for $p$, and Lemma~\ref{lem:6}~(6.1) gives $p\le5$.  So $D_p(1)\ne0$ and $p$
+splits.  This is excluded by Lemma~\ref{lem:7} for $p=7$, by Theorem~\ref{thm:C} for
+$11\le p\le457$, $p\neq13$, and by Lemma~\ref{lem:2adic} for $p=13$.  If $p\ge461$, then $k\ge8$:
+indeed $p$ divides the length of some excess cycle, which is at most $n$, and $n=39$ for $k=6$.
+For $k\ge8$ we have $m\ge29$, and Theorem~\ref{thm:D} applies.
+
+\emph{Case 2: $L=2^a3^b5^e$.}  By Proposition~\ref{prop:smooth} and Lemma~\ref{lem:conj},
+\eqref{eq:55} holds for $5$, $15$ and $25$ whenever they divide $L$.
+\begin{itemize}
+\item $e=0$: excluded by Proposition~\ref{prop:smooth}(i).
+\item $e=1$ and $b\le1$: excluded by Proposition~\ref{prop:smooth}(ii).
+\item $e=1$ and $b\ge2$: Lemma~\ref{lem:6}~(6.1) gives $\rho_5(0)=0$, hence $\rho_{15}(j)=0$ for
+$5\mid j$.  Then (6.3) gives $\rho_{15}(j)=0$ unless $3\mid j$, hence $\rho_L(j)=0$ unless $3\mid j$.
+So $s=\beta(\zeta_L)/D_L(1)$ and $\lambda_L=(m-s^2)/4$ are polynomials in $\zeta_L^3$ with
+rational coefficients: there is $R\in\Q[X]$ with
+$R(\zeta_L^3)=\zeta_L+\zeta_L^{-1}=\zeta_L+\zeta_L^{L-1}$.  Thus $\zeta_L$ is a root of
+$R(X^3)-X-X^{L-1}\in\Q[X]$, so $\Phi_L$ divides it, contradicting (6.4), as $9\mid L$.
+\item $e\ge2$: (6.2) gives $\rho_{25}(5)>0$, hence $\rho_5(0)>0$, contradicting (6.1) for $p=5$.
+\end{itemize}
+This proves Theorem~\ref{thm:main}. \qed
+
+\section{Formal verification}\label{sec:lean}
+
+The proof has been formalized in Lean~4 (v4.38.0-rc2) with Mathlib (commit \texttt{788cec44}),
+in about $7{,}200$ lines.  The main statement, written here in ASCII, is
+\begin{verbatim}
+theorem no_excess_two_girth_five_even {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (k : Nat) (hk : 6 <= k) (hev : Even k)
+    (hreg : G.IsRegularOfDegree k) (hcard : Fintype.card V = k ^ 2 + 3)
+    (hg : 5 <= G.egirth) : False
+\end{verbatim}
+It uses only Mathlib's notions of regularity, cardinality and girth (\texttt{egirth} is the
+infimum of the lengths of cycles, so $5\le\texttt{egirth}$ means girth at least $5$).
+\verb|#print axioms| reports only \texttt{propext}, \texttt{Classical.choice} and
+\texttt{Quot.sound}.  There is no \texttt{sorry} and no \texttt{native\_decide}; the finite
+computations are evaluated by the kernel.  Everything in \S\S\ref{sec:framework}--\ref{sec:arith}
+is proved in the formalization, in places along slightly different routes (for example, $p=13$ is
+handled there by checking the $64$ elements of $\F_2[\bar\lambda_{13}]$).  The source files, the
+certificate generators and a SHA-256 manifest are available at \href{https://doi.org/10.5281/zenodo.25570861}{doi:10.5281/zenodo.25570861}.
+
+\section*{Acknowledgements and disclosure}
+The arguments of \S\S\ref{sec:arith}--\ref{sec:proof} and the formalization were developed with the
+assistance of an AI system (Anthropic's Claude); the author directed the work and takes
+responsibility for the paper.
+
+\begin{thebibliography}{99}
+\bibitem{BI73} E.~Bannai and T.~Ito, On finite Moore graphs, J. Fac. Sci. Univ. Tokyo Sect. IA Math. 20 (1973), 191--208.
+\bibitem{BI81} E.~Bannai and T.~Ito, Regular graphs with excess one, Discrete Math. 37 (1981), 147--158.
+\bibitem{Bro67} W.~G.~Brown, On the non-existence of a type of regular graphs of girth 5, Canad. J. Math. 19 (1967), 644--648.
+\bibitem{Dam73} R.~M.~Damerell, On Moore graphs, Proc. Cambridge Philos. Soc. 74 (1973), 227--236.
+\bibitem{DP10} C.~Delorme and G.~Pineda-Villavicencio, On graphs with cyclic defect or excess, Electron. J. Combin. 17(1) (2010), \#R143.
+\bibitem{Gar15} F.~Garbe, On graphs with excess or defect 2, Discrete Appl. Math. 180 (2015), 81--88.
+\bibitem{Har} E.~M.~Harper, On the classification of odd-degree graphs of excess 2, preprint, Zenodo 25405325, 2026.
+\bibitem{HS60} A.~J.~Hoffman and R.~R.~Singleton, On Moore graphs with diameters 2 and 3, IBM J. Res. Develop. 4 (1960), 497--504.
+\bibitem{Kov81} P.~Kov\'acs, The non-existence of certain regular graphs of girth 5, J. Combin. Theory Ser. B 30 (1981), 282--284.
+\bibitem{OW79} M.~O'Keefe and P.~K.~Wong, A smallest graph of girth 5 and valency 6, J. Combin. Theory Ser. B 26 (1979), 145--149.
+\bibitem{Rob64} N.~Robertson, The smallest graph of girth 5 and valency 4, Bull. Amer. Math. Soc. 70 (1964), 824--825.
+\end{thebibliography}
+\end{document}

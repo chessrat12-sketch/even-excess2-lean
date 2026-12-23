@@ -1,0 +1,12 @@
+EvenExcess2/P13.lean:214:63: warning: This simp argument is unused:
+  map_sum
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Yl, toP_addL, toP_scal, map_add, map_mul, π_pw, map_pow, Finset.sum_range_succ,
+    Finset.sum_range_zero, zero_add]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+
+real	0m35.515s
+user	0m0.199s
+sys	0m0.275s
