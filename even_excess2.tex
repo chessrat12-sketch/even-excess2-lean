@@ -207,7 +207,9 @@ proposition fails, then $D_\theta=0$ for all such $\theta$ with $L\ge5$, $L\ne6$
 (Lemma~\ref{lem:conj}).  Only $L=3$ ($\theta=-1$) and $L=6$ ($\theta=1$) remain: $x=D_3\sqrt{4k+1}$
 and $y=D_6\sqrt{4k-7}$ satisfy $x+y=k^2-2k+2$ and $x-y=4k+2$, so $x=(k^2+2k+4)/2$ and
 $y=(k^2-6k)/2$.  For $k=4$, $\sqrt{17}=14/D_3$ would be rational.  For $k=6$, $D_3=26/5$ would not
-be an integer.  For $k\ge8$, $4k+1$ and $4k-7$ would be squares differing by $8$, forcing $k=2$.
+be an integer.  For $k\ge8$ we have $x\ne0$ and $y\ne0$, so
+$\sqrt{4k+1}=x/D_3$ and $\sqrt{4k-7}=y/D_6$ are rational; then $4k+1$ and $4k-7$ are squares
+differing by $8$, forcing $4k+1=9$, i.e.\ $k=2$.
 \end{proof}
 
 \begin{lemma}[{\cite[\S6]{Har}}]\label{lem:6}
@@ -326,9 +328,10 @@ $\prod_{a\ne0}|\theta(2a)-\theta(a)|=p^2$.  As $\N(v)$ is a nonzero integer,
 
 \emph{Step 5 (many sign changes).} Let $M=\{a\ne0:\sgn S_a\ne\sgn S_{2a}\}$ and let $E$ be the
 rest.  No $S_a$ vanishes ($|S_a|\ge R>0$), and $a\in M$ forces $a\in N^-$ or $2a\in N^-$, so
-$|M|\le2|N^-|\le32$.  For $a\in E$, $((S_a+S_{2a})/2)^2\ge m-8$.  For $a\in M$,
-$|S_a+S_{2a}|/2=2|\theta(2a)-\theta(a)|/(|S_a|+|S_{2a}|)$, whose square is
-$\ge(\theta(2a)-\theta(a))^2/(m+8)$.  Using $|\theta(2a)-\theta(a)|\le4$ on $E$ and the product
+$|M|\le2|N^-|\le32$.  For $a\in E$, $((S_a+S_{2a})/2)^2\ge m-8$.  For $a\in M$ the
+signs differ, so $|S_a+S_{2a}|=\bigl||S_a|-|S_{2a}|\bigr|=|S_a^2-S_{2a}^2|/(|S_a|+|S_{2a}|)
+=4|\theta(2a)-\theta(a)|/(|S_a|+|S_{2a}|)$.  Hence $|S_a+S_{2a}|/2\ge|\theta(2a)-\theta(a)|/R'$,
+and its square is $\ge(\theta(2a)-\theta(a))^2/(m+8)$.  Using $|\theta(2a)-\theta(a)|\le4$ on $E$ and the product
 from Step~4,
 \[p^4\ge(m-8)^{|E|}\frac{p^4}{16^{|E|}(m+8)^{|M|}},\quad\text{so}\quad
 \Bigl(\frac{m-8}{16}\Bigr)^{|E|}\le(m+8)^{|M|}.\]
@@ -429,8 +432,8 @@ For $k\ge8$ we have $m\ge29$, and Theorem~\ref{thm:D} applies.
 \item $e=1$ and $b\le1$: excluded by Proposition~\ref{prop:smooth}(ii).
 \item $e=1$ and $b\ge2$: Lemma~\ref{lem:6}~(6.1) gives $\rho_5(0)=0$, hence $\rho_{15}(j)=0$ for
 $5\mid j$.  Then (6.3) gives $\rho_{15}(j)=0$ unless $3\mid j$, hence $\rho_L(j)=0$ unless $3\mid j$.
-So $s=\beta(\zeta_L)/D_L(1)$ and $\lambda_L=(m-s^2)/4$ are polynomials in $\zeta_L^3$ with
-rational coefficients: there is $R\in\Q[X]$ with
+Taking exponents in $\{0,\dots,L-1\}$, $\beta(X)=B(X^3)$ for some $B\in\Z[X]$ (as $3\mid L$).
+So $s=B(\zeta_L^3)/D_L(1)$, and $R=\bigl(m-B^2/D_L(1)^2\bigr)/4\in\Q[X]$ satisfies
 $R(\zeta_L^3)=\zeta_L+\zeta_L^{-1}=\zeta_L+\zeta_L^{L-1}$.  Thus $\zeta_L$ is a root of
 $R(X^3)-X-X^{L-1}\in\Q[X]$, so $\Phi_L$ divides it, contradicting (6.4), as $9\mid L$.
 \item $e\ge2$: (6.2) gives $\rho_{25}(5)>0$, hence $\rho_5(0)>0$, contradicting (6.1) for $p=5$.
@@ -451,10 +454,31 @@ It uses only Mathlib's notions of regularity, cardinality and girth (\texttt{egi
 infimum of the lengths of cycles, so $5\le\texttt{egirth}$ means girth at least $5$).
 \verb|#print axioms| reports only \texttt{propext}, \texttt{Classical.choice} and
 \texttt{Quot.sound}.  There is no \texttt{sorry} and no \texttt{native\_decide}; the finite
-computations are evaluated by the kernel.  Everything in \S\S\ref{sec:framework}--\ref{sec:arith}
+computations are evaluated by the kernel.  The main results correspond to the following Lean
+declarations (namespace \texttt{EvenExcess2}):
+\begin{center}\small
+\begin{tabular}{ll}
+\toprule
+Result & Lean declaration (file)\\
+\midrule
+Lemma~\ref{lem:X} & \texttt{exGraph\_regular}, \texttt{adjMatrix\_sq\_add\_adjMatrix} (\texttt{Graph/Basic, Matrix})\\
+Lemma~\ref{lem:51} & \texttt{harper51\_a}, \texttt{harper51\_b} (\texttt{Graph/Harper51})\\
+Prop.~\ref{prop:54}, Lemma~\ref{lem:conj} & \texttt{harper54}, \texttt{harperD\_sq\_eq}, \texttt{harperD\_split} (\texttt{Graph/Trace, Conj})\\
+Prop.~\ref{prop:36} & \texttt{prop36\_even} (\texttt{Graph/Prop36})\\
+Lemma~\ref{lem:6} & \texttt{Sec6.lemma61}--\texttt{Sec6.lemma64} (\texttt{Sec6})\\
+Lemma~\ref{lem:2adic} & \texttt{TwoAdic.not\_split\_two\_pow\_mul\_five}, \texttt{\dots\_fifteen} (\texttt{NT/TwoAdic}); \texttt{p13\_not} (\texttt{P13})\\
+Theorem~\ref{thm:D} & \texttt{thmD\_core} (\texttt{ThmD})\\
+Theorem~\ref{thm:C} & \texttt{thmC} (\texttt{ThmC}, \texttt{ThmCData})\\
+Lemma~\ref{lem:7} & \texttt{p7\_m21}, \texttt{p7\_small}, \texttt{p7\_large} (\texttt{P13, ThmC, P7})\\
+Prop.~\ref{prop:smooth} & \texttt{Smooth.not\_sq\_23smooth}, \texttt{TwentyFive.not\_split\_25} (\texttt{Smooth, NT/TwentyFive})\\
+Theorem~\ref{thm:main} & \texttt{no\_excess\_two\_girth\_five\_even} (\texttt{Main})\\
+\bottomrule
+\end{tabular}
+\end{center}
+Everything in \S\S\ref{sec:framework}--\ref{sec:arith}
 is proved in the formalization, in places along slightly different routes (for example, $p=13$ is
 handled there by checking the $64$ elements of $\F_2[\bar\lambda_{13}]$).  The source files, the
-certificate generators and a SHA-256 manifest are available at \href{https://doi.org/10.5281/zenodo.25570861}{doi:10.5281/zenodo.25570861}.
+certificate generators and a SHA-256 manifest are available at \href{https://doi.org/10.5281/zenodo.25570861}{doi:10.5281/zenodo.25570861} and \url{https://github.com/chessrat12-sketch/even-excess2-lean} (release \texttt{v1.0}).
 
 \section*{Acknowledgements and disclosure}
 The arguments of \S\S\ref{sec:arith}--\ref{sec:proof} and the formalization were developed with the

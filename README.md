@@ -7,7 +7,7 @@ regular graphs of girth 5 and excess 2 exist only for k ∈ {2, 3, 4}. Consequen
 for every even k ≥ 6.
 
 - Paper: [`even_excess2.pdf`](even_excess2.pdf) (LaTeX source: `even_excess2.tex`)
-- Zenodo record: https://doi.org/10.5281/zenodo.25570861
+- Zenodo record (archived copy of release v1.0): https://doi.org/10.5281/zenodo.25570861
 - Author: Choigyungbin, independent researcher, ORCID [0009-0001-8808-0492](https://orcid.org/0009-0001-8808-0492)
 
 ## Lean 4 formalization (`lean/`)
