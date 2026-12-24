@@ -1,6 +1,6 @@
 # EvenExcess2 — Lean 4 formalization
 
-Accompanies: Choi Gyungbin, *Girth-five regular graphs of excess two do not exist in even degree*
+Accompanies: Choi Gyungbin, *Girth-five regular graphs of excess two do not exist in even degree k ≥ 6*
 (2026), doi:10.5281/zenodo.25570861 (paper: `even_excess2.pdf`).
 
 **Theorem.** For every even k ≥ 6 there is no k-regular graph of girth at least 5 on k² + 3 vertices
