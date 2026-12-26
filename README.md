@@ -1,5 +1,7 @@
 # Girth-five regular graphs of excess two do not exist in even degree k ≥ 6
 
+[![Lean proof check](https://github.com/chessrat12-sketch/even-excess2-lean/actions/workflows/lean.yml/badge.svg?branch=main)](https://github.com/chessrat12-sketch/even-excess2-lean/actions/workflows/lean.yml?query=branch%3Amain)
+
 **Theorem.** For every even k ≥ 6 there is no k-regular graph of girth at least 5 on k² + 3 vertices.
 
 Combined with Harper's theorem for odd degree (doi:10.5281/zenodo.25405325, not yet peer reviewed),
