@@ -1,0 +1,63 @@
+name: Lean proof check
+
+# Builds the whole formalization from source, checks the statement and the axioms
+# of the main theorem, and replays the proof through the Lean kernel.
+
+on:
+  push:
+    branches: [main]
+    paths: ["lean/**", ".github/workflows/lean.yml"]
+  pull_request:
+    paths: ["lean/**", ".github/workflows/lean.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      # Every Lean process loads Mathlib; one at a time keeps the runner within its memory.
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Downloads the prebuilt Mathlib, then runs `lake build`.
+      # No GitHub cache, so the project itself is compiled from scratch on every run.
+      - name: Build
+        uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          lake-package-directory: lean
+          auto-config: "false"
+          build: "true"
+          use-mathlib-cache: "true"
+          use-github-cache: "false"
+
+      - name: Check the statement and axioms of the main theorem
+        working-directory: lean
+        run: |
+          lake env lean CheckStatement.lean
+          echo "Main theorem verified: statement as expected; axioms propext, Classical.choice, Quot.sound only." >> "$GITHUB_STEP_SUMMARY"
+
+      # `lake check` runs in a bubblewrap sandbox, which GitHub's runners block by default.
+      - name: Allow the sandbox to start
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      # Exports the compiled proof and replays it through the kernel, allowing only standard axioms.
+      # (`leanchecker` no longer checks a project directly in this Lean version.)
+      - name: Replay through the kernel
+        uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          lake-package-directory: lean
+          auto-config: "false"
+          use-mathlib-cache: "false"
+          use-github-cache: "false"
+          lake-check: "true"
